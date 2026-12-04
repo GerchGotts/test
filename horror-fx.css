@@ -1,0 +1,174 @@
+/* =========================================================
+   GAP // HORROR & GLITCH IMAGE FILTERS
+   ========================================================= */
+
+/* Базовая обёртка для любой страшной картинки (даёт сканлайны, шум и виньетку) */
+.fx-frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: #020202;
+  isolation: isolate;
+}
+
+.fx-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* CRT-полосы + тёмная виньетка поверх картинки */
+.fx-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.42) 0px,
+      rgba(0, 0, 0, 0.42) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(circle at center, transparent 45%, rgba(0, 0, 0, 0.92) 100%);
+}
+
+/* Зернистость / телевизионный шум (без внешних файлов) */
+.fx-frame::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.16;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: fx-noise 0.25s steps(2) infinite;
+}
+
+/* =========================================================
+   ПРЕСЕТЫ ФИЛЬТРОВ (вешать на <img> или на блок)
+   ========================================================= */
+
+/* 1. ПУСТОТА: жёсткий ч/б контраст, провалы в чёрный (идеально для глаз и силуэтов) */
+.fx-void {
+  filter: grayscale(100%) contrast(240%) brightness(58%);
+  transition: filter 0.12s steps(2);
+}
+
+.fx-frame:hover .fx-void,
+.fx-void:hover {
+  filter: grayscale(100%) contrast(300%) brightness(80%) invert(100%);
+}
+
+/* 2. ПРОВОДА / ГЛИТЧ (RGB-сдвиг и битый сигнал) */
+.fx-wires {
+  filter: grayscale(85%) contrast(190%) brightness(65%)
+          drop-shadow(-3px 0 0 rgba(255, 0, 60, 0.75))
+          drop-shadow(3px 0 0 rgba(0, 255, 170, 0.55));
+  animation: fx-twitch 4.5s infinite;
+}
+
+/* 3. КРОВАВЫЙ СИГНАЛ: багровое ночное видение */
+.fx-blood {
+  filter: grayscale(100%) sepia(100%) hue-rotate(-55deg) saturate(420%) contrast(185%) brightness(55%);
+}
+
+.fx-frame:hover .fx-blood,
+.fx-blood:hover {
+  filter: grayscale(100%) sepia(100%) hue-rotate(-55deg) saturate(600%) contrast(260%) brightness(70%);
+}
+
+/* 4. КАМЕРА НАБЛЮДЕНИЯ (CCTV): грязный холодный оттенок, размытие оптики */
+.fx-cctv {
+  filter: grayscale(80%) sepia(35%) hue-rotate(85deg) saturate(140%) contrast(165%) brightness(68%) blur(0.4px);
+  animation: fx-flicker 6s infinite;
+}
+
+/* 5. ТРЕВОЖНОЕ МЕРЦАНИЕ (для фоновых фото и баннеров) */
+.fx-bg-creepy {
+  filter: grayscale(100%) contrast(210%) brightness(32%);
+  mix-blend-mode: luminosity;
+  opacity: 0.55;
+  animation: fx-breathe 7s ease-in-out infinite;
+}
+
+/* 6. ВНЕЗАПНЫЙ СБОЙ (редкий микро-скример на долю секунды без звука) */
+.fx-cursed {
+  filter: grayscale(100%) contrast(220%) brightness(60%);
+  animation: fx-cursed-flash 9s infinite;
+}
+
+/* =========================================================
+   АНИМАЦИИ
+   ========================================================= */
+
+@keyframes fx-noise {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-3%, 2%); }
+  50%  { transform: translate(2%, -3%); }
+  75%  { transform: translate(-2%, -2%); }
+  100% { transform: translate(3%, 1%); }
+}
+
+@keyframes fx-flicker {
+  0%, 92%, 100% { opacity: 1; }
+  93% { opacity: 0.45; }
+  94% { opacity: 0.95; }
+  96% { opacity: 0.3; }
+  97% { opacity: 1; }
+}
+
+@keyframes fx-twitch {
+  0%, 88%, 100% {
+    transform: translate(0, 0) skewX(0deg);
+  }
+  89% {
+    transform: translate(-3px, 1px) skewX(4deg);
+    filter: contrast(260%) brightness(90%)
+            drop-shadow(-5px 0 0 rgba(255, 0, 60, 0.9))
+            drop-shadow(5px 0 0 rgba(0, 255, 200, 0.7));
+  }
+  91% {
+    transform: translate(3px, -1px) skewX(-3deg);
+  }
+  92% {
+    transform: translate(0, 0) skewX(0deg);
+  }
+}
+
+@keyframes fx-breathe {
+  0%, 100% { filter: grayscale(100%) contrast(210%) brightness(28%); }
+  50%      { filter: grayscale(100%) contrast(260%) brightness(42%); }
+}
+
+@keyframes fx-cursed-flash {
+  0%, 95%, 100% {
+    filter: grayscale(100%) contrast(220%) brightness(60%);
+    transform: scale(1);
+  }
+  96% {
+    filter: grayscale(100%) contrast(320%) invert(100%);
+    transform: scale(1.03) translateX(-4px);
+  }
+  97% {
+    filter: grayscale(100%) sepia(100%) hue-rotate(-55deg) saturate(500%) contrast(250%);
+    transform: scale(1.01) translateX(3px);
+  }
+  98% {
+    filter: grayscale(100%) contrast(220%) brightness(60%);
+    transform: scale(1);
+  }
+}
+
+/* =========================================================
+   ОПЦИОНАЛЬНО: РЕАЛЬНОЕ ИСКАЖЕНИЕ (ПОРВАННЫЕ ПИКСЕЛИ)
+   Работает в паре с SVG-блоком ниже
+   ========================================================= */
+.fx-tear:hover {
+  filter: url(#gap-glitch-tear) grayscale(100%) contrast(250%);
+}
