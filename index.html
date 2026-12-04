@@ -1,332 +1,673 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GAP — Minecraft сервер · Grow And Patience</title>
-  <meta name="description" content="GAP (Grow And Patience) — Minecraft-сервер не для всех. Уважение зарабатывают поступками. Сложность — часть опыта. IP: play.gap-3.ru." />
-  <meta property="og:title" content="GAP — не для всех" />
-  <meta property="og:description" content="Minecraft-сервер, где ценят самостоятельность, ответственность и уважение, заработанное делом. IP: play.gap-3.ru" />
-  <meta property="og:type" content="website" />
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GAP // NO ESCAPE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #030303;
+      --term-green: #15ff69;
+      --blood-red: #ff003c;
+      --corrupt-purple: #8b00ff;
+      --text-muted: #555555;
+      --text-main: #cccccc;
+      --border-color: #1a1a1a;
+      --font-mono: 'Share Tech Mono', monospace;
+      --font-glitch: 'VT323', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      cursor: crosshair;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      overflow-x: hidden;
+      line-height: 1.5;
+      position: relative;
+    }
+
+    /* CRT Scanline & Noise Overlay */
+    body::before {
+      content: " ";
+      position: fixed;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.45) 50%),
+                  linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+      background-size: 100% 3px, 6px 100%;
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    /* Vignette */
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      box-shadow: inset 0 0 120px rgba(0,0,0,0.95);
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* Glitch Animations */
+    @keyframes textFlicker {
+      0% { opacity: 0.95; }
+      50% { opacity: 0.6; }
+      52% { opacity: 0.9; }
+      80% { opacity: 0.4; text-shadow: 2px 0 var(--blood-red), -2px 0 var(--term-green); }
+      100% { opacity: 1; }
+    }
+
+    @keyframes scanlineAnim {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(1000%); }
+    }
+
+    .glitch-text {
+      position: relative;
+      display: inline-block;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      animation: textFlicker 3s infinite;
+    }
+
+    .glitch-text::before, .glitch-text::after {
+      content: attr(data-text);
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+    }
+
+    .glitch-text:hover::before {
+      left: -2px;
+      text-shadow: 2px 0 var(--blood-red);
+      clip: rect(24px, 550px, 90px, 0);
+      animation: glitch-anim 0.4s infinite linear alternate-reverse;
+    }
+
+    .glitch-text:hover::after {
+      left: 2px;
+      text-shadow: -2px 0 var(--corrupt-purple);
+      clip: rect(85px, 550px, 140px, 0);
+      animation: glitch-anim 0.3s infinite linear alternate-reverse;
+    }
+
+    @keyframes glitch-anim {
+      0% { clip: rect(10px, 9999px, 30px, 0); }
+      50% { clip: rect(60px, 9999px, 80px, 0); }
+      100% { clip: rect(20px, 9999px, 50px, 0); }
+    }
+
+    /* Top Wire Status Bar */
+    .wire-bar {
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 25px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: rgba(10, 10, 10, 0.8);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .status-pulse {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      background: var(--blood-red);
+      border-radius: 50%;
+      margin-right: 8px;
+      box-shadow: 0 0 10px var(--blood-red);
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.2; transform: scale(0.8); }
+    }
+
+    /* Eyes Canvas Container */
+    .eyes-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 60px 20px;
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Hero Section */
+    .hero {
+      text-align: center;
+      padding: 80px 0 60px;
+    }
+
+    .hero h1 {
+      font-size: 4.5rem;
+      font-family: var(--font-glitch);
+      color: #fff;
+      margin-bottom: 10px;
+      line-height: 1;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      font-size: 1rem;
+      max-width: 650px;
+      margin: 0 auto 30px;
+      border-left: 2px solid var(--blood-red);
+      padding-left: 15px;
+      text-align: left;
+    }
+
+    .ip-box {
+      display: inline-flex;
+      align-items: center;
+      border: 1px dashed var(--blood-red);
+      padding: 10px 20px;
+      background: rgba(255, 0, 60, 0.03);
+      transition: all 0.2s;
+    }
+
+    .ip-box:hover {
+      background: rgba(255, 0, 60, 0.1);
+      box-shadow: 0 0 15px rgba(255, 0, 60, 0.3);
+    }
+
+    .ip-box button {
+      background: transparent;
+      border: 1px solid var(--blood-red);
+      color: var(--blood-red);
+      font-family: var(--font-mono);
+      padding: 6px 14px;
+      margin-left: 15px;
+      transition: 0.2s;
+    }
+
+    .ip-box button:hover {
+      background: var(--blood-red);
+      color: #000;
+      font-weight: bold;
+    }
+
+    /* Customizer Section */
+    .customizer {
+      margin-top: 80px;
+      border: 1px solid var(--border-color);
+      background: rgba(8, 8, 8, 0.9);
+      padding: 30px;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 30px;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
+    }
+
+    @media (max-width: 768px) {
+      .customizer {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .customizer-title {
+      grid-column: 1 / -1;
+      border-bottom: 1px solid #1f1f1f;
+      padding-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .customizer-title h2 {
+      font-size: 1.4rem;
+      color: #fff;
+    }
+
+    .viewport {
+      border: 1px solid #222;
+      background: #000;
+      height: 380px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .subject-preview {
+      width: 140px;
+      height: 240px;
+      position: relative;
+      border: 1px solid rgba(255,255,255,0.05);
+      background: #0d0d0d;
+      box-shadow: 0 0 20px rgba(0,0,0,0.8);
+      transition: transform 0.2s ease;
+    }
+
+    /* Процедурная отрисовка силуэта субъекта */
+    .subject-head {
+      width: 50px;
+      height: 50px;
+      background: #181818;
+      margin: 15px auto 5px;
+      position: relative;
+      border: 1px solid #333;
+    }
+
+    .subject-eyes-slot {
+      position: absolute;
+      top: 18px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-around;
+      padding: 0 8px;
+    }
+
+    .slot-eye {
+      width: 8px;
+      height: 8px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 6px #fff;
+      transition: all 0.3s;
+    }
+
+    .subject-body {
+      width: 70px;
+      height: 90px;
+      background: #141414;
+      margin: 0 auto;
+      border: 1px solid #262626;
+      position: relative;
+    }
+
+    .subject-wires {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(255,0,60,0.1) 5px, rgba(255,0,60,0.1) 10px);
+      display: none;
+    }
+
+    .subject-legs {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .subject-leg {
+      width: 25px;
+      height: 70px;
+      background: #111;
+      border: 1px solid #222;
+    }
+
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .control-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .opt-btn {
+      background: #0b0b0b;
+      border: 1px solid #222;
+      color: #888;
+      padding: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      text-align: left;
+      transition: all 0.2s;
+    }
+
+    .opt-btn:hover, .opt-btn.active {
+      border-color: var(--blood-red);
+      color: #fff;
+      background: rgba(255, 0, 60, 0.05);
+    }
+
+    .export-box {
+      margin-top: 10px;
+      padding-top: 15px;
+      border-top: 1px solid #1a1a1a;
+    }
+
+    .export-input {
+      width: 100%;
+      background: #000;
+      border: 1px solid #333;
+      color: var(--term-green);
+      padding: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    /* Horror Feed / Warnings */
+    .warnings {
+      margin-top: 60px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .warnings { grid-template-columns: 1fr; }
+    }
+
+    .warning-card {
+      border: 1px solid #161616;
+      background: #070707;
+      padding: 20px;
+      position: relative;
+    }
+
+    .warning-card h3 {
+      font-size: 1rem;
+      color: var(--blood-red);
+      margin-bottom: 8px;
+    }
+
+    .warning-card p {
+      font-size: 0.8rem;
+      color: #666;
+    }
+  </style>
 </head>
-<body id="top">
-  <header class="header" id="header">
-    <div class="container header__inner">
-      <a href="#top" class="brand" aria-label="GAP — на главную">
-        <img src="favicon.svg" alt="GAP" class="brand__logo">
-        <span class="brand__name">GAP</span>
-      </a>
-      <nav class="nav" id="nav" aria-label="Основная навигация">
-        <ul class="nav__list" role="list">
-          <li><a href="#about" class="nav__link">Манифест</a></li>
-          <li><a href="#modes" class="nav__link">Режимы</a></li>
-          <li><a href="#code" class="nav__link">Кодекс</a></li>
-          <li><a href="#join" class="nav__link">Вступление</a></li>
-          <li><a href="#team" class="nav__link">Команда</a></li>
-          <li><a href="#lors" class="nav__link">Расы</a></li>
-          <li><a href="#klass" class="nav__link">Классы</a></li>
-          <li><a href="#his" class="nav__link">Сюжет</a></li>
-          <li><a href="#mods" class="nav__link">Моды</a></li>
-          <li><a href="#community" class="nav__link">Сообщество</a></li>
-        </ul>
-      </nav>
+<body>
 
-      <div class="header__actions">
-        <button class="icon-btn" data-theme-toggle aria-label="Сменить тему" type="button">☾</button>
-        <a href="https://discord.gg/K4eqBtwQY" class="btn btn--primary btn--sm nav__cta" target="_blank" rel="noopener">Discord</a>
-        <button class="nav__toggle" id="navToggle" aria-label="Меню" aria-expanded="false" aria-controls="nav" type="button">
-          <span class="nav__toggle-bar"></span>
-        </button>
-      </div>
-    </div>
-  </header>
+  <!-- Фон следящих глаз -->
+  <canvas id="eyesCanvas" class="eyes-backdrop"></canvas>
 
-  <main>
+  <!-- Верхняя строка состояния в стиле Weliveinwires -->
+  <div class="wire-bar">
+    <div><span class="status-pulse"></span>FEED: LIVE_TRANSMISSION // WIRE_ID_404</div>
+    <div id="statCounter">ПРИСУТСТВИЕ: 00 // СЕТЬ СТАБИЛЬНА? НЕТ</div>
+  </div>
+
+  <div class="container">
+
+    <!-- Hero / Заголовок -->
     <section class="hero">
-      <div class="container">
-        <span class="section__kicker"><span aria-hidden="true">✦</span> Сервер Minecraft</span>
-        <h1 class="hero__title">GAP</h1>
-        <p class="hero__stark">Не для всех.</p>
-        <p class="hero__subtitle">Grow And Patience — расти и развивайся</p>
+      <h1 class="glitch-text" data-text="МЫ ЖИВЕМ В ПРОВОДАХ">МЫ ЖИВЕМ В ПРОВОДАХ</h1>
+      <p>
+        Здесь нет героев, магии и древних королевств. Сигнал искажен. Тебя выдернули из реальности и поместили в закрытый сектор. Наблюдай за темнотой, пока она не начала моргать в ответ.
+      </p>
 
-        <div class="server-card" id="serverCard">
-          <div class="server-card__status">
-            <span class="status-dot" id="statusDot" aria-hidden="true"></span>
-            <span class="status-text" id="statusText">Проверка статуса…</span>
-            <span class="status-players" id="statusPlayers"></span>
-          </div>
-          <div class="server-card__ip">
-            <span class="ip-label">1.21.11 · IP сервера</span>
-            <code class="ip-value" id="ipValue">play.gap-3.ru</code>
-            <button class="btn btn--primary btn--sm" id="copyIp" type="button">Копировать</button>
-          </div>
-        </div>
-
-        <div class="hero__cta">
-          <a href="https://docs.google.com/forms/d/e/1FAIpQLSevTM9x4Nj0kzvw-H3D0Pht1DlA0UzD4wT2avWDO1cuQO0ZNA/viewform?usp=publish-editor" class="btn btn--primary" target="_blank" rel="noopener">Подать заявку</a>
-          <a href="#join" class="btn btn--ghost">Как попасть</a>
-          <a href="chronicles.html" class="btn btn--ghost">Хроники</a>
-        </div>
-
-        <span class="copy-toast" id="copyToast" role="status" aria-live="polite">IP скопирован</span>
+      <div class="ip-box">
+        <span style="color: #666; margin-right: 8px;">NODE:</span>
+        <span id="ipValue" style="color: #fff; letter-spacing: 2px;">play.gap-3.ru</span>
+        <button id="copyIp">[СКОПИРОВАТЬ ДАННЫЕ]</button>
       </div>
     </section>
 
-    <section class="section" id="about">
-      <div class="container">
-        <header class="section__head">
-          <span class="section__kicker">// Манифест</span>
-          <h2 class="section__title">Не для всех</h2>
-        </header>
-        <div class="about__grid">
-          <p class="about__lead">
-            <em>GAP</em> — здесь нет искусственного комфорта и постоянных наград.
-            <em>Если такой вариант вам не подходит — это нормально.</em>
-          </p>
-          <div class="about__cards">
-            <article class="about-card">
-              <h3 class="about-card__title">Самостоятельность</h3>
-              <p>Игрок сам исследует мир и принимает решения.</p>
-            </article>
-            <article class="about-card">
-              <h3 class="about-card__title">Ответственность</h3>
-              <p>Репутацию определяют действия. Уважение не выдают заранее.</p>
-            </article>
-            <article class="about-card">
-              <h3 class="about-card__title">Инициатива</h3>
-              <p>Инициатива ценится выше слепого выполнения инструкций.</p>
-            </article>
+    <!-- СИСТЕМА КАСТОМИЗАЦИИ СУБЪЕКТА (Аналог Astroworld/CPM) -->
+    <section class="customizer">
+      <div class="customizer-title">
+        <h2>МОДИФИКАЦИЯ ОБОЛОЧКИ // SUBJECT_CONFIG</h2>
+        <span style="font-size: 0.8rem; color: var(--blood-red);">SYS_VER: CPM-1.21</span>
+      </div>
+
+      <!-- Вьюпорт персонажа -->
+      <div class="viewport">
+        <div class="subject-preview" id="subjectPreview">
+          <div class="subject-head" id="headNode">
+            <div class="subject-eyes-slot" id="eyesSlot">
+              <div class="slot-eye"></div>
+              <div class="slot-eye"></div>
+            </div>
+          </div>
+          <div class="subject-body" id="bodyNode">
+            <div class="subject-wires" id="wiresLayer"></div>
+          </div>
+          <div class="subject-legs">
+            <div class="subject-leg"></div>
+            <div class="subject-leg"></div>
           </div>
         </div>
       </div>
-    </section>
 
-    <section class="section section--alt" id="modes">
-      <div class="container">
-        <header class="section__head">
-          <span class="section__kicker">// Режимы</span>
-          <h2 class="section__title">Что тебя ждёт</h2>
-        </header>
-        <div class="modes__grid">
-          <article class="mode-card">
-            <div class="mode-card__bar mode-card__bar--moss"></div>
-            <h3 class="mode-card__title">Выживание</h3>
-            <p>Честное выживание без искусственного баланса.</p>
-            <ul class="mode-card__list" role="list">
-              <li>Без автоспасения</li>
-              <li>Никакой защищенности</li>
-              <li>Честная экономика</li>
-            </ul>
-          </article>
-          <article class="mode-card">
-            <div class="mode-card__bar mode-card__bar--blood"></div>
-            <h3 class="mode-card__title">Лор</h3>
-            <p>Сюжет, фракции и события формируют мир.</p>
-            <ul class="mode-card__list" role="list">
-              <li>Сюжетные ивенты</li>
-              <li>Фракции и союзы</li>
-              <li>Хроника мира</li>
-            </ul>
-          </article>
-        </div>
-      </div>
-    </section>
+      <!-- Панель управления параметрами -->
+      <div class="controls-panel">
 
-    <section class="section" id="code">
-      <div class="container">
-        <header class="section__head">
-          <span class="section__kicker">// Кодекс</span>
-          <h2 class="section__title">Как здесь устроено</h2>
-        </header>
-        <ol class="rules">
-          <li class="rule"><span class="rule__num">01</span><p>Отыгрывай свой сюжет, не скачивая дополнительных модов для сервера.</p></li>
-          <li class="rule"><span class="rule__num">02</span><p>Плагины и новые механики помогут в реализации большинства идей.</p></li>
-          <li class="rule"><span class="rule__num">03</span><p>Администрация не щадит игроков. Сложность и напряжение — часть опыта, а не недостаток.</p></li>
-          <li class="rule"><span class="rule__num">04</span><p>Инициатива ценится выше выполнения инструкций.</p></li>
-          <li class="rule"><span class="rule__num">05</span><p>Игроки сервера — команда. Честность важнее показной дружелюбности.</p></li>
-          <li class="rule"><span class="rule__num">06</span><p>Игроки всегда помогут в освоении сюжета.</p></li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="section section--alt" id="join">
-      <div class="container">
-        <header class="section__head">
-          <span class="section__kicker">// Вступление</span>
-          <h2 class="section__title">Как попасть на GAP</h2>
-        </header>
-        <p class="join__intro">Мы отбираем тех, кому близок наш подход, так же как и вы выбираете нас.</p>
-
-        <ol class="steps">
-          <li class="step">
-            <span class="step__num">1</span>
-            <h3 class="step__title"></h3>
-            <p>Заполни форму — расскажи о себе и почему тебе сюда.</p>
-          </li>
-          <li class="step">
-            <span class="step__num">2</span>
-            <h3 class="step__title"></h3>
-            <p>Заходи в Telegram, заявки и жизнь сообщества.</p>
-          </li>
-          <li class="step">
-            <span class="step__num">3</span>
-            <h3 class="step__title"></h3>
-            <p>Мы рассматриваем заявки быстро и выбираем своих.</p>
-          </li>
-          <li class="step">
-            <span class="step__num">4</span>
-            <h3 class="step__title"></h3>
-            <p>Принят — заходи по IP и начинай свою историю.</p>
-          </li>
-        </ol>
-
-        <div class="join__actions">
-          <a href="https://docs.google.com/forms/d/e/1FAIpQLSevTM9x4Nj0kzvw-H3D0Pht1DlA0UzD4wT2avWDO1cuQO0ZNA/viewform?usp=publish-editor" class="btn btn--primary btn--lg" target="_blank" rel="noopener">Открыть форму заявки →</a>
-          <div class="join__ip">
-            <span class="ip-label">1.21.11 · IP сервера</span>
-            <code class="ip-value ip-value--lg">play.gap-3.ru</code>
+        <div class="control-group">
+          <label>Тип Аномалии Зрения (Eyes Mutation)</label>
+          <div class="btn-grid">
+            <button class="opt-btn active" onclick="setEyes('normal')">Двойной зрачок</button>
+            <button class="opt-btn" onclick="setEyes('void')">Пустые глазницы</button>
+            <button class="opt-btn" onclick="setEyes('many')">Множественные (x4)</button>
+            <button class="opt-btn" onclick="setEyes('blood')">Кровоизлияние</button>
           </div>
         </div>
-      </div>
-    </section>
 
-    <section class="section" id="team">
-      <div class="container">
-        <header class="section__head">
-          <span class="section__kicker">// Команда</span>
-          <h2 class="section__title">Кто держит мир</h2>
-        </header>
-        <div class="team__grid">
-          <article class="staff-card">
-            <h3 class="staff-card__role">GerchGotts</h3>
-            <p class="staff-card__desc">Хранит видение проекта и его жёсткий характер.</p>
-          </article>
-          <article class="staff-card">
-            <h3 class="staff-card__role">GGGasts</h3>
-            <p class="staff-card__desc">Следит за порядком и наблюдает со стороны.</p>
-          </article>
-          <article class="staff-card">
-            <h3 class="staff-card__role">Hirigis</h3>
-            <p class="staff-card__desc">Ведёт сюжет, фракции и события мира.</p>
-          </article>
-          <article class="staff-card">
-            <h3 class="staff-card__role">D1I</h3>
-            <p class="staff-card__desc">Блюститель кодекса, а не личный помощник.</p>
-          </article>
-        </div>
-        <p class="team__note">Команда не решает проблемы за игрока. Ты сам себе режиссёр.</p>
-      </div>
-    </section>
-
-    <section class="section section--alt" id="lors">
-      <div class="container">
-        <header class="section__head">
-          <span class="section__kicker">// Лор</span>
-          <h2 class="section__title">Расы</h2>
-          <a href="lors.html" class="btn btn--primary">Читать лор</a>
-        </header>
-        <div class="team__grid">
-          <article class="staff-card"><h3 class="staff-card__role">Все</h3><p class="staff-card__desc">О своей расе ты узнаешь через лор.</p></article>
-          <article class="staff-card"><h3 class="staff-card__role">Все</h3><p class="staff-card__desc">По сюжету ты можешь прочитать в хрониках.</p></article>
-          <article class="staff-card"><h3 class="staff-card__role">Все</h3><p class="staff-card__desc">Об игроках ты узнаешь через Telegram.</p></article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="klass">
-      <div class="container">
-        <header class="section__head">
-          <span class="section__kicker">// Выбор пути</span>
-          <h2 class="section__title">Классы</h2>
-        </header>
-        <div class="team__grid">
-          <article class="staff-card"><h3 class="staff-card__role">Маг</h3><p class="staff-card__desc">Алхимия, зелья и усиления.</p></article>
-          <article class="staff-card"><h3 class="staff-card__role">Воин</h3><p class="staff-card__desc">Постоянный бонус к силе ближнего боя.</p></article>
-          <article class="staff-card"><h3 class="staff-card__role">Исследователь</h3><p class="staff-card__desc">Телепортационные якоря и дальние путешествия.</p></article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section--alt" id="his">
-      <div class="container">
-        <header class="section__head">
-          <span class="section__kicker">// История</span>
-          <h2 class="section__title">Основной сюжет мира</h2>
-        </header>
-        <article class="chapter">
-          <h3>Начало истории</h3>
-          <p>Два соседних государства не могут поделить территорию, находящуюся между ними. Именно поэтому вас — маргиналов, которых было не жалко туда отправить, — сослали исследовать эти земли.</p>
-          <p>Теперь вам предстоит выживать в неизвестном мире, встречать путников, выбирать союзников и врагов и самостоятельно писать историю GAP.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="section" id="mods">
-      <div class="container">
-        <header class="section__head">
-          <span class="section__kicker">// Моды</span>
-          <h2 class="section__title">Что нужно для сервера</h2>
-        </header>
-        <ul class="rules">
-          <li class="rule"><span class="rule__num">01</span><p>Вам не обязательно скачивать ни один из приведенных примеров модов.</p></li>
-          <li class="rule"><span class="rule__num">02</span><p>Custom Player Model (CPM). Нужен для отображения эксклюзивных скинов игроков.</p></li>
-          <li class="rule"><span class="rule__num">03</span><p>Emotecraft. Для возможности выразить свои эмоции буквально.</p></li>
-          <li class="rule"><span class="rule__num">04</span><p>Dynamic Lights. Чтоб вашу дорогу освещала не только надежда.</p></li>
-          <li class="rule"><span class="rule__num">05</span><p>Inventory Profiles Next. Автототем не запрещён на сервере.</p></li>
-          <li class="rule"><span class="rule__num">06</span><p>Flashback. Запечатлеть самые забавные моменты чужих фейлов.</p></li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section community" id="community">
-      <div class="container community__inner">
-        <div class="community__text">
-          <span class="section__kicker">// Сообщество</span>
-          <h2 class="section__title">Жизнь по ту сторону мира</h2>
-          <p>Заявки, новости, ивенты и общение — в Discord и Telegram.</p>
-          <div class="community__cta">
-            <a href="https://docs.google.com/forms/d/e/1FAIpQLSevTM9x4Nj0kzvw-H3D0Pht1DlA0UzD4wT2avWDO1cuQO0ZNA/viewform?usp=publish-editor" class="btn btn--primary btn--lg" target="_blank" rel="noopener">Подать заявку →</a>
-            <a href="https://discord.gg/K4eqBtwQY" class="btn btn--ghost btn--lg" target="_blank" rel="noopener">Discord</a>
-            <a href="https://t.me/GerchAndPets" class="btn btn--ghost btn--lg" target="_blank" rel="noopener">Telegram</a>
+        <div class="control-group">
+          <label>Интеграция в сеть (Wire Implant)</label>
+          <div class="btn-grid">
+            <button class="opt-btn active" onclick="setWires(false)">Очищено</button>
+            <button class="opt-btn" onclick="setWires(true)">Провода под кожей</button>
           </div>
         </div>
-        <div class="community__art" aria-hidden="true">
-          <svg width="120" height="120" viewBox="0 0 16 16" shape-rendering="crispEdges">
-            <rect x="7" y="1" width="2" height="1" fill="#e06a3a"/>
-            <rect x="7" y="2" width="2" height="6" fill="#c44545"/>
-            <rect x="6" y="3" width="4" height="3" fill="#c44545"/>
-            <rect x="7" y="8" width="2" height="7" fill="#5e4630"/>
-            <rect x="6" y="13" width="4" height="2" fill="#3a2a1c"/>
-          </svg>
+
+        <div class="control-group">
+          <label>Глитч-нестабильность (Signal Corruption)</label>
+          <div class="btn-grid">
+            <button class="opt-btn active" onclick="setGlitch(0)">0% (Скрытно)</button>
+            <button class="opt-btn" onclick="setGlitch(1)">50% (Дрожание)</button>
+            <button class="opt-btn" onclick="setGlitch(2)">100% (Критический сбой)</button>
+          </div>
         </div>
+
+        <div class="export-box">
+          <label style="display:block; font-size:0.75rem; color:#666; margin-bottom:5px;">
+            КОД МОДЕЛИ ДЛЯ СЕРВЕРА (CPM / IN-GAME CONFIG):
+          </label>
+          <input type="text" class="export-input" id="exportString" readonly value="CPM://GAP_SUBJ_EYES_NORM-W0-GL0">
+        </div>
+
       </div>
     </section>
-  </main>
 
-  <footer class="footer">
-    <div class="container footer__inner">
-      <div class="footer__brand">
-        <svg width="28" height="28" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
-          <rect x="0" y="0" width="16" height="4" fill="#4f6b2a"/>
-          <rect x="0" y="4" width="16" height="12" fill="#3a2a1c"/>
-          <rect x="0" y="3" width="16" height="1" fill="#3a4f1e"/>
-        </svg>
-        <span>GAP — Grow And Patience</span>
+    <!-- Правила мира / Тревожные сводки вместо лора -->
+    <section class="warnings">
+      <div class="warning-card">
+        <h3>01 // ТЫ НЕ ОДИН</h3>
+        <p>Каждый силуэт вдалеке — это не NPC. Здесь нет защищенных спавнов. Если слышишь звук проводов — беги.</p>
       </div>
-      <div class="footer__links">
-        <a href="https://docs.google.com/forms/d/e/1FAIpQLSevTM9x4Nj0kzvw-H3D0Pht1DlA0UzD4wT2avWDO1cuQO0ZNA/viewform?usp=publish-editor" target="_blank" rel="noopener">Заявка</a>
-        <a href="https://discord.gg/K4eqBtwQY" target="_blank" rel="noopener">Discord</a>
-        <a href="https://t.me/GerchAndPets" target="_blank" rel="noopener">Telegram</a>
+      <div class="warning-card">
+        <h3>02 // ИСКАЖЕНИЕ СВЯЗИ</h3>
+        <p>Мод Plasmo Voice передает шепот, крики и помехи. Чем глубже ты спускаешься, тем сильнее ломается звук.</p>
       </div>
-      <p class="footer__copy">© <span id="year"></span> GAP. Не для всех. Не является официальным продуктом Mojang/Microsoft.</p>
-    </div>
-  </footer>
+      <div class="warning-card">
+        <h3>03 // СИНДРОМ СМОТРИТЕЛЯ</h3>
+        <p>Не смотри на небо больше 10 секунд. Сервер не гарантирует целостность вашего инвентаря при выходе в астрал.</p>
+      </div>
+    </section>
 
-  <script src="main.js" defer></script>
+  </div>
+
+  <script>
+    // ===== ЛОГИКА КАСТОМИЗАЦИИ СУБЪЕКТА =====
+    let currentConfig = { eyes: 'normal', wires: false, glitch: 0 };
+
+    function updateExport() {
+      const exp = document.getElementById('exportString');
+      exp.value = `CPM://GAP_SUBJ_${currentConfig.eyes.toUpperCase()}-W${currentConfig.wires ? 1 : 0}-GL${currentConfig.glitch}`;
+    }
+
+    function setEyes(type) {
+      currentConfig.eyes = type;
+      const slot = document.getElementById('eyesSlot');
+      slot.innerHTML = '';
+
+      if (type === 'normal') {
+        slot.innerHTML = '<div class="slot-eye"></div><div class="slot-eye"></div>';
+      } else if (type === 'void') {
+        slot.innerHTML = '<div class="slot-eye" style="background:#000; box-shadow:none; border:1px solid #333;"></div><div class="slot-eye" style="background:#000; box-shadow:none; border:1px solid #333;"></div>';
+      } else if (type === 'many') {
+        slot.innerHTML = '<div class="slot-eye" style="width:5px;height:5px;"></div><div class="slot-eye" style="width:5px;height:5px;"></div><div class="slot-eye" style="width:5px;height:5px;"></div><div class="slot-eye" style="width:5px;height:5px;"></div>';
+      } else if (type === 'blood') {
+        slot.innerHTML = '<div class="slot-eye" style="background:var(--blood-red); box-shadow:0 0 8px var(--blood-red);"></div><div class="slot-eye" style="background:var(--blood-red); box-shadow:0 0 8px var(--blood-red);"></div>';
+      }
+
+      setActiveBtn(event.target);
+      updateExport();
+    }
+
+    function setWires(val) {
+      currentConfig.wires = val;
+      document.getElementById('wiresLayer').style.display = val ? 'block' : 'none';
+      setActiveBtn(event.target);
+      updateExport();
+    }
+
+    function setGlitch(level) {
+      currentConfig.glitch = level;
+      const prev = document.getElementById('subjectPreview');
+      if (level === 0) {
+        prev.style.filter = 'none';
+        prev.style.animation = 'none';
+      } else if (level === 1) {
+        prev.style.filter = 'contrast(150%) hue-rotate(90deg)';
+        prev.style.animation = 'textFlicker 1.5s infinite';
+      } else {
+        prev.style.filter = 'invert(1) drop-shadow(0 0 10px red)';
+        prev.style.animation = 'glitch-anim 0.2s infinite';
+      }
+      setActiveBtn(event.target);
+      updateExport();
+    }
+
+    function setActiveBtn(btn) {
+      const parent = btn.parentElement;
+      parent.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // ===== СЛЕЖЕНИЕ ГЛАЗ НА ФОНЕ (СЛЕПЯЩИЙ ХОРРОР) =====
+    const canvas = document.getElementById('eyesCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Генерируем несколько пар глаз в темноте
+    const eyePairs = [
+      { x: 0.15, y: 0.25, size: 14 },
+      { x: 0.85, y: 0.35, size: 18 },
+      { x: 0.75, y: 0.8, size: 12 },
+      { x: 0.1, y: 0.75, size: 22 },
+      { x: 0.5, y: 0.1, size: 10 }
+    ];
+
+    let mouse = { x: width / 2, y: height / 2 };
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+
+    function drawEyes() {
+      ctx.clearRect(0, 0, width, height);
+
+      eyePairs.forEach(pair => {
+        const px = pair.x * width;
+        const py = pair.y * height;
+        const spacing = pair.size * 2.2;
+
+        // Левый и правый глаз
+        [px - spacing / 2, px + spacing / 2].forEach(ex => {
+          // Белок (миндалевидный/овальный)
+          ctx.fillStyle = '#0c0c0c';
+          ctx.beginPath();
+          ctx.ellipse(ex, py, pair.size, pair.size * 0.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#222';
+          ctx.stroke();
+
+          // Вычисление направления взгляда на курсор
+          const dx = mouse.x - ex;
+          const dy = mouse.y - py;
+          const angle = Math.atan2(dy, dx);
+          const dist = Math.min(pair.size * 0.35, Math.hypot(dx, dy) / 30);
+
+          const pupilX = ex + Math.cos(angle) * dist;
+          const pupilY = py + Math.sin(angle) * dist;
+
+          // Зрачок
+          ctx.fillStyle = '#ff003c';
+          ctx.beginPath();
+          ctx.arc(pupilX, pupilY, pair.size * 0.25, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Точка блика
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(pupilX - 1, pupilY - 1, 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+
+      requestAnimationFrame(drawEyes);
+    }
+    drawEyes();
+
+    // ===== КОПИРОВАНИЕ IP =====
+    document.getElementById('copyIp').addEventListener('click', () => {
+      const ip = document.getElementById('ipValue').textContent;
+      navigator.clipboard.writeText(ip).then(() => {
+        const btn = document.getElementById('copyIp');
+        btn.textContent = '[СИГНАЛ ПЕРЕХВАЧЕН]';
+        setTimeout(() => { btn.textContent = '[СКОПИРОВАТЬ ДАННЫЕ]'; }, 1500);
+      });
+    });
+
+    // Мониторинг онлайна (из старого скрипта)
+    fetch("https://api.mcsrvstat.us/3/play.gap-3.ru")
+      .then(r => r.json())
+      .then(d => {
+        const counter = document.getElementById('statCounter');
+        if (d && d.online) {
+          counter.textContent = `СУБЪЕКТОВ В СЕТИ: ${d.players ? d.players.online : 0} // АНОМАЛИЯ АКТИВНА`;
+        }
+      }).catch(() => {});
+  </script>
 </body>
 </html>
