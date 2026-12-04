@@ -1177,3 +1177,20 @@ blockquote {
     font-size: 1rem;
   }
 }
+/* Холст на весь экран под всем контентом сайта */
+#voidEyesCanvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1; /* Если сайт темный, глаза будут мерцать сквозь прозрачные блоки */
+  pointer-events: none; /* Клики проходят сквозь глаза на кнопки и текст */
+  background: transparent;
+}
+
+/* Контейнеры сайта должны быть выше холста */
+.container, .hero, .wire-bar, .customizer {
+  position: relative;
+  z-index: 10;
+}
